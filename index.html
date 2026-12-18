@@ -179,7 +179,8 @@ body{padding-top:var(--header-h)}
 #progress-ring{transition:stroke-dashoffset .6s ease}
 .ring-num{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;color:var(--green-dark);font-size:24px;direction:ltr}
 .progress-dock .dock-label{color:var(--muted);font-size:13px;font-weight:700;text-align:center;line-height:1.5}
-.buddy{position:fixed;left:12px;bottom:14px;width:174px;z-index:65;display:flex;flex-direction:column;align-items:center;gap:4px}
+.buddy{position:fixed;left:12px;bottom:14px;width:174px;z-index:65;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;visibility:hidden;transform:translateY(18px);pointer-events:none;transition:opacity .35s ease,transform .35s ease,visibility 0s linear .35s}
+.buddy.show{opacity:1;visibility:visible;transform:none;transition:opacity .35s ease,transform .35s ease}
 .buddy-bubble{background:#fff;border:1.5px solid var(--line-strong);border-radius:16px;padding:10px 13px;font-size:14px;line-height:1.7;color:#33473c;box-shadow:0 10px 26px rgba(13,77,54,.10);width:100%}
 .buddy-bubble b{color:var(--green-dark);display:block;font-size:13px}
 .buddy svg{width:114px;height:auto;display:block}
@@ -231,7 +232,7 @@ section,.lesson{scroll-margin-top:calc(var(--header-h) + 18px)}
  .buddy svg{width:88px;flex:0 0 auto;order:-1}
  .buddy-bubble{direction:rtl;flex:1 1 auto;min-width:0;border:0;box-shadow:none;background:var(--mint);font-size:14px;line-height:1.6;padding:8px 12px}
  .buddy-bubble b{display:block;margin:0;font-size:14px}
- body{padding-bottom:calc(152px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ body{padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
  body.unlocked #site{margin-right:0}
  #sidebar{width:min(302px,86vw);transform:translateX(106%);visibility:hidden;transition:transform .28s ease,visibility 0s .28s;box-shadow:-16px 0 38px rgba(13,77,54,.16);z-index:68}
  body.sidebar-open #sidebar{transform:none;visibility:visible;transition:transform .28s ease}
@@ -241,7 +242,7 @@ section,.lesson{scroll-margin-top:calc(var(--header-h) + 18px)}
  .wrap{padding:22px 14px 48px}
 }
 @media(max-width:640px){body.unlocked .head-course{display:none}#menu-btn{margin-left:auto}}
-@media(prefers-reduced-motion:reduce){.entrance,.pre-gate,#sidebar,#scrim,#progress-ring{transition:none;animation:none}.buddy.celebrate svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.entrance,.pre-gate,#sidebar,#scrim,#progress-ring,.buddy{transition:none;animation:none}.buddy.celebrate svg{animation:none}}
 @media print{.fixed-head,.progress-dock,.buddy,#sidebar,#scrim,.done-row{display:none!important}body{padding-top:0}#gate,#site,body.unlocked #site{margin:0}}
 </style>
 </head>
@@ -267,7 +268,7 @@ section,.lesson{scroll-margin-top:calc(var(--header-h) + 18px)}
 </div>
 
 <div class="buddy" id="buddy">
-  <div class="buddy-bubble" aria-live="polite"><b>كيمي، رفيقك</b><span id="buddy-msg">أهلًا بك! سأرافقك من أول خطوة حتى تصل إلى 100%. اضغط «دخول الموقع» لنبدأ.</span></div>
+  <div class="buddy-bubble" aria-live="polite"><b>كيمي، رفيقك</b><span id="buddy-msg">أحسنت! واصل تقدمك.</span></div>
   <svg viewBox="0 0 140 148" role="img" aria-label="كيمي، قارورة مختبر ودودة ترافق الطالب">
     <g fill="none" stroke="#0d4d36" stroke-width="6" stroke-linecap="round">
       <path d="M46 90 Q26 94 19 78"/>
@@ -685,6 +686,19 @@ var TASKS={
 var ORDER=['enter','pre','welcome','target','importance','journey','bloom','intro','lesson1','lesson2','lesson3','lesson4','activity','source','links','video','post','summary','identity'];
 var doneTasks={};
 function setBuddy(msg){document.getElementById('buddy-msg').textContent=msg;}
+/* Kimi stays hidden; he pops up briefly when a section is finished, then hides again. */
+var buddyTimer=null;
+function showBuddy(msg,ms){
+ var buddy=document.getElementById('buddy');
+ buddy.classList.add('show');
+ setBuddy(msg);
+ clearTimeout(buddyTimer);
+ buddyTimer=setTimeout(function(){buddy.classList.remove('show','celebrate');},ms||5000);
+}
+function hideBuddy(){
+ clearTimeout(buddyTimer);
+ document.getElementById('buddy').classList.remove('show','celebrate');
+}
 function currentPercent(){
  var total=0;ORDER.forEach(function(k){if(doneTasks[k])total+=TASKS[k].points;});
  return Math.min(100,total);
@@ -705,7 +719,7 @@ function renderProgress(){
  });
  return pct;
 }
-function completeTask(key){
+function completeTask(key,silent){
  if(doneTasks[key])return;
  doneTasks[key]=true;
  var pct=renderProgress();
@@ -713,21 +727,21 @@ function completeTask(key){
  if(btn){btn.classList.add('is-done');btn.textContent='تم الإنجاز ✓ (+'+TASKS[key].points+'%)';btn.setAttribute('aria-pressed','true');}
  var st=document.getElementById('status-'+key);
  if(st)st.textContent='تم الإنجاز ✓ (+'+TASKS[key].points+'%)';
+ if(silent)return;
  if(pct>=100){
   document.getElementById('buddy').classList.add('celebrate');
-  setBuddy('وصلت إلى 100%! أكملت الوحدة كاملة: الدروس والنشاط والفيديو والاختبارين. فخور بك يا بطل الكيمياء!');
+  showBuddy('وصلت إلى 100%! أكملت الوحدة كاملة: الدروس والنشاط والفيديو والاختبارين. فخور بك يا بطل الكيمياء!',8000);
  }else{
   var praise=pct>=75?'قربت من النهاية!':pct>=50?'تجاوزت النصف، واصل!':pct>=25?'تقدم جميل!':'أحسنت!';
-  setBuddy(praise+' أنجزت «'+TASKS[key].label+'»، وتقدمك الآن '+pct+'%. التالي: '+nextTask()+'.');
+  showBuddy(praise+' أنجزت «'+TASKS[key].label+'»، وتقدمك الآن '+pct+'%. التالي: '+nextTask()+'.');
  }
 }
 function uncompleteTask(key){
  delete doneTasks[key];
- var pct=renderProgress();
- document.getElementById('buddy').classList.remove('celebrate');
+ renderProgress();
+ hideBuddy();
  var btn=document.querySelector('[data-done-btn="'+key+'"]');
  if(btn){btn.classList.remove('is-done');btn.textContent='أتممت هذا القسم ✓';btn.setAttribute('aria-pressed','false');}
- setBuddy('ألغيت إنجاز «'+TASKS[key].label+'»، وتقدمك الآن '+pct+'%. أكمله متى ما جهزت.');
 }
 ORDER.forEach(function(key){
  var t=TASKS[key];if(!t.el)return;
@@ -885,8 +899,7 @@ QUIZ.pre.forEach(function(item,i){
 updatePreProgress();
 document.getElementById('enter-btn').onclick=function(){
  this.disabled=true;
- completeTask('enter');
- setBuddy('بدأنا! تقدمك 1%. أجب عن أسئلة الاختبار القبلي العشرة، وسأنتظرك هنا.');
+ completeTask('enter',true);
  var entrance=document.getElementById('entrance');
  entrance.classList.add('leaving');
  setTimeout(function(){
@@ -913,7 +926,7 @@ document.getElementById('pre-submit').onclick=function(){
  document.getElementById('pre-warning').innerHTML='<b>اكتمل الاختبار القبلي.</b> راجع التغذية الراجعة، ثم ابدأ رحلة التعلم.';
  this.hidden=true;
  completeTask('pre');
- setBuddy('أحسنت، أكملت الاختبار القبلي! تقدمك الآن 10%. راجع التغذية الراجعة ثم ابدأ رحلة التعلم.');
+ showBuddy('أحسنت، أكملت الاختبار القبلي! تقدمك الآن 10%. راجع التغذية الراجعة ثم ابدأ رحلة التعلم.');
  var start=document.getElementById('start-btn');start.hidden=false;
  result.scrollIntoView({behavior:'smooth',block:'center'});
 };
@@ -928,7 +941,6 @@ document.getElementById('start-btn').onclick=function(){
  this.hidden=true;
  document.body.classList.add('unlocked');
  document.getElementById('menu-btn').hidden=false;
- setBuddy('فُتحت الوحدة! الشريط على اليمين يدلك على الدروس والأهداف، وكل قسم تنجزه يرفع دائرتك على اليسار.');
  window.scrollTo({top:0,behavior:'instant'});
 };
 
@@ -938,11 +950,11 @@ buildQuiz('post','نتيجة الاختبار البعدي','post');
 </script>
 <script>
 if ("serviceWorker" in navigator) {
- window.addEventListener("load", () => {
-  navigator.serviceWorker.register("./sw.js").catch(error => {
-   console.error("تعذر تفعيل وضع عدم الاتصال:", error);
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.error("تعذر تفعيل وضع عدم الاتصال:", error);
+    });
   });
- });
 }
 </script>
 </body>
