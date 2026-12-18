@@ -1,0 +1,19 @@
+{
+  "name": "كيمياء 1 | الوحدة الأولى: مقدمة في علم الكيمياء",
+  "short_name": "كيمياء 1",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#12734f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
